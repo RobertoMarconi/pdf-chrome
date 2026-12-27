@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF no Chrome (teste)</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1d4e89">
+<style>
+:root{color-scheme:light dark}
+body{font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:0 auto;padding:24px 20px}
+h1{font-size:1.4rem;margin:0 0 16px}
+.b{display:block;box-sizing:border-box;width:100%;padding:15px;margin:12px 0;border-radius:10px;text-align:center;font:inherit;font-weight:600;text-decoration:none;border:2px solid #1d4e89;background:#1d4e89;color:#fff;cursor:pointer}
+.s{background:transparent;color:inherit}
+#nome{overflow-wrap:anywhere;font-weight:600}
+input{position:absolute;opacity:0;width:1px;height:1px}
+input:focus-visible+label{outline:3px solid #e69f00}
+[hidden]{display:none}
+</style></head><body>
+<h1>PDF no Chrome (teste)</h1>
+<p id="msg" role="status">Preparando…</p>
+<div id="pronto" hidden>
+  <p id="nome"></p>
+  <a class="b" id="chrome">A. Abrir em aba do Chrome</a>
+  <a class="b s" id="aqui">B. Abrir nesta janela</a>
+</div>
+<button class="b" id="instalar" hidden>Instalar</button>
+<input type="file" id="f" accept="application/pdf,.pdf"><label class="b s" for="f">Escolher um PDF</label>
+<script>
+const $ = i => document.getElementById(i);
+function mostrar(url, origem) {
+  const u = new URL(url);
+  if (u.origin !== location.origin || !u.pathname.includes('/pdf/')) return;
+  $('nome').textContent = decodeURIComponent(u.pathname.split('/').pop());
+  $('msg').textContent = 'PDF recebido via: ' + origem;
+  $('chrome').href = 'intent://' + u.host + u.pathname +
+    '#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.chrome;end';
+  $('aqui').href = u.href;
+  $('pronto').hidden = false;
+}
+async function enviar(file, origem) {
+  const sw = (await navigator.serviceWorker.ready).active;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = e => e.data.url ? mostrar(e.data.url, origem)
+    : $('msg').textContent = 'Não consegui guardar o PDF.';
+  sw.postMessage({file}, [ch.port2]);
+}
+let prompt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('instalar').hidden = false; });
+$('instalar').onclick = () => { prompt.prompt(); $('instalar').hidden = true; };
+$('f').onchange = e => e.target.files[0] && enviar(e.target.files[0], 'seletor de arquivos');
+(async () => {
+  if (!('serviceWorker' in navigator)) { $('msg').textContent = 'Abra esta página no Chrome, em endereço https.'; return; }
+  try { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }
+  catch (e) { $('msg').textContent = 'Falha ao iniciar: ' + e.message; return; }
+  const q = new URLSearchParams(location.search);
+  if (q.get('pdf')) mostrar(q.get('pdf'), q.get('origem') || '?');
+  else $('msg').textContent = q.get('erro') ? 'O PDF não chegou. Tente compartilhar de novo.'
+    : 'Instale o app e depois compartilhe um PDF com ele.';
+  if ('launchQueue' in window) launchQueue.setConsumer(async p => {
+    if (p.files && p.files.length) enviar(await p.files[0].getFile(), 'ABRIR COM (file_handlers)');
+  });
+})();
+</script></body></html>

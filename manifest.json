@@ -1,0 +1,24 @@
+{
+  "name": "PDF no Chrome (teste)",
+  "short_name": "PDF Chrome",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4e89",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "share_target": {
+    "action": "./receber",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {"files": [{"name": "pdf", "accept": ["application/pdf", ".pdf"]}]}
+  },
+  "file_handlers": [
+    {"action": "./index.html", "accept": {"application/pdf": [".pdf"]}}
+  ]
+}
